@@ -11,6 +11,22 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 VectorBackend = Literal["local", "qdrant", "pgvector"]
 LLMProvider = Literal["openai", "gemini", "compatible"]
 
+#: (confidence_floor, answer_threshold) per embedding provider, measured by
+#: probing /api/kb/search with known in-scope and off-topic queries:
+#:
+#:   openai  (text-embedding-3-small, 1536-d) in-scope ~0.45+, off-topic ~0.10
+#:   gemini  (gemini-embedding-001,   3072-d) in-scope 0.69-0.83, off-topic 0.46-0.54
+#:   hashed  (offline fallback,        512-d) in-scope 0.15-0.29, off-topic ~0.10
+#:
+#: Gemini compresses the range hard: a 0.28 floor calibrated for OpenAI lets
+#: "how do I bake sourdough bread" through as grounded.
+PROVIDER_THRESHOLDS: dict[str, tuple[float, float]] = {
+    "openai": (0.28, 0.38),
+    "gemini": (0.60, 0.66),
+    "compatible": (0.28, 0.38),
+    "hashed-fallback": (0.12, 0.17),
+}
+
 #: Per-provider defaults, applied when the matching env vars are left unset.
 #: Gemini is reached through its OpenAI-compatible endpoint, so the transport
 #: code is shared; only the quirks below differ.
@@ -23,9 +39,16 @@ PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
     },
     "gemini": {
         "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
-        "chat_model": "gemini-2.0-flash",
-        "verifier_model": "gemini-2.0-flash",
-        "embedding_model": "text-embedding-004",
+        # Google retires Gemini ids aggressively — gemini-2.0-flash and the
+        # whole 2.5 line now 404. The `-latest` alias tracks the newest model,
+        # which on the free tier is also the most contended and returns 503
+        # under load, so the default is a current lite tier that answers
+        # reliably. Override with CHAT_MODEL; GET /v1beta/openai/models lists
+        # what a given key can actually reach.
+        "chat_model": "gemini-3.1-flash-lite",
+        "verifier_model": "gemini-3.1-flash-lite",
+        # Google's compatibility docs name gemini-embedding-001 for text.
+        "embedding_model": "gemini-embedding-001",
     },
 }
 
@@ -83,10 +106,16 @@ class Settings(BaseSettings):
     chunk_overlap_tokens: int = 40
     retrieval_top_k: int = 6
 
-    # Cosine similarity below which retrieval is considered unusable.
-    confidence_floor: float = 0.28
-    # Above this, the agent may answer directly from the retrieved context.
-    confidence_answer_threshold: float = 0.38
+    # Cosine similarity below which retrieval is considered unusable, and the
+    # score above which the agent may answer directly from the context.
+    #
+    # Leave unset to use the calibrated defaults for the active embedding
+    # provider (PROVIDER_THRESHOLDS). Embedding families occupy very different
+    # similarity ranges — Gemini scores unrelated text around 0.50 where OpenAI
+    # scores it around 0.10 — so a single hard-coded pair silently disables the
+    # gate on one provider or rejects everything on another.
+    confidence_floor: float | None = None
+    confidence_answer_threshold: float | None = None
     # Minimum number of chunks that must clear the floor.
     min_supporting_chunks: int = 1
     # Run a second LLM pass that checks the draft answer against the context.
@@ -104,6 +133,26 @@ class Settings(BaseSettings):
     @classmethod
     def _strip(cls, v: str) -> str:
         return v.strip()
+
+    @field_validator("confidence_floor", "confidence_answer_threshold", mode="before")
+    @classmethod
+    def _blank_means_auto(cls, v: object) -> object:
+        """`CONFIDENCE_FLOOR=` in a .env means "use the provider default"."""
+        if isinstance(v, str) and not v.strip():
+            return None
+        return v
+
+    def thresholds_for(self, embedding_provider: str) -> tuple[float, float]:
+        """Resolve (floor, answer), preferring explicit configuration."""
+        default_floor, default_answer = PROVIDER_THRESHOLDS.get(
+            embedding_provider, PROVIDER_THRESHOLDS["openai"]
+        )
+        return (
+            default_floor if self.confidence_floor is None else self.confidence_floor,
+            default_answer
+            if self.confidence_answer_threshold is None
+            else self.confidence_answer_threshold,
+        )
 
     @property
     def cors_origin_list(self) -> list[str]:

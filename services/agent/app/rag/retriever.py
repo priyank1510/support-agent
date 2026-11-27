@@ -128,22 +128,12 @@ class Retriever:
     def thresholds(self) -> tuple[float, float]:
         """Effective (floor, answer) thresholds for the active embedding provider.
 
-        The configured values are calibrated against `text-embedding-3-small`.
-        The offline hashed fallback is lexical and lives on a completely
-        different similarity scale, so the gate is rescaled there rather than
-        silently rejecting every query in dev.
-
-        Real embedding providers (OpenAI, Gemini) are *not* rescaled — they are
-        dense semantic embeddings on a comparable scale — but the exact numbers
-        do shift between models. After switching providers, probe
-        `/api/kb/search` with a known in-scope and out-of-scope query and adjust
-        CONFIDENCE_FLOOR / CONFIDENCE_ANSWER_THRESHOLD to sit between them.
+        Different embedding families occupy different similarity ranges, so the
+        gate is calibrated per provider rather than shared. Explicit
+        CONFIDENCE_FLOOR / CONFIDENCE_ANSWER_THRESHOLD settings always win; see
+        `PROVIDER_THRESHOLDS` for how the defaults were measured.
         """
-        floor = self.settings.confidence_floor
-        answer = self.settings.confidence_answer_threshold
-        if self.embedder.provider == "hashed-fallback":
-            return round(floor * 0.43, 4), round(answer * 0.45, 4)
-        return floor, answer
+        return self.settings.thresholds_for(self.embedder.provider)
 
     def score(self, chunks: list[RetrievedChunk]) -> ConfidenceReport:
         floor, answer = self.thresholds

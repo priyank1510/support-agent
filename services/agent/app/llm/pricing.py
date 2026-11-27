@@ -25,9 +25,12 @@ PRICES: dict[str, Price] = {
     # is "what this would cost at scale" rather than what is being spent now.
     "gemini-2.0-flash": Price(0.10, 0.40),
     "gemini-2.5-flash": Price(0.30, 2.50),
-    "gemini-1.5-flash": Price(0.075, 0.30),
-    "text-embedding-004": Price(0.0, 0.0),
-    "gemini-embedding-001": Price(0.0, 0.0),
+    "gemini-2.5-flash-lite": Price(0.10, 0.40),
+    # Newer flash tiers: priced as 2.5-flash until Google publishes rates.
+    # The UI labels the figure as an estimate, which this very much is.
+    "gemini-flash-latest": Price(0.30, 2.50),
+    "gemini-3": Price(0.30, 2.50),
+    "gemini-embedding": Price(0.0, 0.0),
 }
 
 _FALLBACK = Price(0.50, 1.50)

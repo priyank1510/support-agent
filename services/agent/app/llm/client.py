@@ -268,6 +268,21 @@ class LLMClient:
                                     slot["function"]["name"] += fn["name"]
                                 if fn.get("arguments"):
                                     slot["function"]["arguments"] += fn["arguments"]
+                                # Preserve provider-specific fields verbatim.
+                                # Gemini 3 attaches `extra_content.google.
+                                # thought_signature` to each function call and
+                                # rejects the follow-up request if it is not
+                                # echoed back, so dropping unknown keys breaks
+                                # every multi-step tool chain on that provider.
+                                for key, value in tc.items():
+                                    if key in ("index", "id", "type", "function"):
+                                        continue
+                                    if isinstance(value, dict) and isinstance(
+                                        slot.get(key), dict
+                                    ):
+                                        slot[key].update(value)
+                                    else:
+                                        slot[key] = value
 
                             if text or tc_delta:
                                 started = True

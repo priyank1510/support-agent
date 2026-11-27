@@ -17,8 +17,8 @@ def test_openai_defaults_resolve() -> None:
 def test_gemini_defaults_resolve() -> None:
     s = Settings(_env_file=None, llm_provider="gemini", openai_api_key="k")
     assert "generativelanguage.googleapis.com" in s.resolved_base_url
-    assert s.resolved_chat_model == "gemini-2.0-flash"
-    assert s.resolved_embedding_model == "text-embedding-004"
+    assert s.resolved_chat_model == "gemini-3.1-flash-lite"
+    assert s.resolved_embedding_model == "gemini-embedding-001"
     # Gemini's compatibility layer rejects these OpenAI-only fields.
     assert s.supports_stream_usage is False
     assert s.supports_json_mode is False
@@ -52,7 +52,9 @@ def test_voice_requires_an_openai_realtime_key() -> None:
 
 def test_gemini_models_are_priced() -> None:
     assert estimate_cost("gemini-2.0-flash", 1_000_000, 0) == 0.10
-    assert estimate_cost("text-embedding-004", 1_000_000, 0) == 0.0
+    assert estimate_cost("gemini-embedding-001", 1_000_000, 0) == 0.0
+    # Unknown ids fall back to the prefix match rather than the generic rate.
+    assert estimate_cost("gemini-3.1-flash-lite", 1_000_000, 0) == 0.30
 
 
 def test_code_fence_is_stripped_from_verifier_output() -> None:

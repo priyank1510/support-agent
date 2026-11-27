@@ -36,11 +36,12 @@ async def health(request: Request):  # type: ignore[no-untyped-def]
         "indexed_chunks": indexed,
         "active_sessions": runtime.sessions.count(),
         "guardrails": {
-            # Effective values: rescaled when the offline embedder is in use.
+            # Effective values for the active embedding provider.
             "confidence_floor": effective_floor,
             "answer_threshold": effective_answer,
-            "configured_floor": runtime.settings.confidence_floor,
-            "configured_answer_threshold": runtime.settings.confidence_answer_threshold,
+            "calibrated_for": runtime.embedder.provider,
+            "overridden": runtime.settings.confidence_floor is not None
+            or runtime.settings.confidence_answer_threshold is not None,
             "grounding_verifier": runtime.settings.enable_grounding_verifier,
             "grounding_min_score": runtime.settings.grounding_min_score,
         },
