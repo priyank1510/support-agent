@@ -37,14 +37,14 @@ class Embedder:
 
     @property
     def provider(self) -> str:
-        return "openai" if self.settings.llm_enabled else "hashed-fallback"
+        return self.settings.llm_provider if self.settings.llm_enabled else "hashed-fallback"
 
     async def embed(self, texts: list[str]) -> EmbeddingResult:
         if not texts:
             return EmbeddingResult([], Usage(), self.provider, 0)
         if self.settings.llm_enabled:
-            vectors, usage = await self.llm.embed(texts, self.settings.embedding_model)
-            return EmbeddingResult(vectors, usage, "openai", len(vectors[0]))
+            vectors, usage = await self.llm.embed(texts, self.settings.resolved_embedding_model)
+            return EmbeddingResult(vectors, usage, self.settings.llm_provider, len(vectors[0]))
         vectors = [hashed_embedding(t) for t in texts]
         return EmbeddingResult(vectors, Usage(), "hashed-fallback", FALLBACK_DIM)
 

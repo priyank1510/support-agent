@@ -19,6 +19,7 @@ import { Chip } from "./ui";
 
 export function VoicePanel() {
   const voice = useAgentStore((s) => s.voice);
+  const health = useAgentStore((s) => s.health);
   const messages = useAgentStore((s) => s.messages);
   const steps = useAgentStore((s) => s.steps);
   const { connect, disconnect, setMuted, interrupt, getMicAnalyser, getRemoteAnalyser } =
@@ -34,6 +35,9 @@ export function VoicePanel() {
 
   const live = voice.connection === "live";
   const connecting = voice.connection === "connecting";
+  // The server tells us whether realtime credentials exist, so the UI offers a
+  // clear explanation instead of a button that always fails.
+  const voiceUnavailable = health !== null && !health.voice_enabled && !live;
 
   return (
     <div className="flex h-full flex-col">
@@ -160,8 +164,18 @@ export function VoicePanel() {
       </div>
 
       {/* ---- controls ---- */}
-      <div className="flex items-center justify-center gap-2 border-t border-ink-700/70 bg-ink-900/60 px-5 py-4">
-        {!live && !connecting ? (
+      <div className="flex flex-col items-center justify-center gap-2 border-t border-ink-700/70 bg-ink-900/60 px-5 py-4">
+        {voiceUnavailable ? (
+          <div className="text-center">
+            <button type="button" disabled className="btn-primary">
+              <Mic className="h-4 w-4" /> Start voice
+            </button>
+            <p className="mt-2 max-w-sm text-[11px] text-ink-400">
+              Voice needs an OpenAI Realtime key on the server. Chat, retrieval and
+              the tool chain work without it.
+            </p>
+          </div>
+        ) : !live && !connecting ? (
           <button type="button" onClick={() => void connect()} className="btn-primary">
             <Mic className="h-4 w-4" /> Start voice
           </button>

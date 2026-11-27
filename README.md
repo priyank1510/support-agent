@@ -30,8 +30,44 @@ services/agent    FastAPI · Python 3.11 · custom agent state machine · vector
 
 ```bash
 git clone <this repo> && cd support-agent
-cp .env.example .env          # add your OPENAI_API_KEY
+cp .env.example .env          # add a model key — see below
 ```
+
+### Choosing a model provider
+
+The transport is one hand-rolled OpenAI-shaped client, so any compatible
+endpoint works. `LLM_PROVIDER` picks sane defaults and flags the quirks.
+
+| `LLM_PROVIDER` | Chat / embeddings | Cost |
+| --- | --- | --- |
+| `openai` | `gpt-4o-mini` · `text-embedding-3-small` (1536-d) | paid |
+| `gemini` | `gemini-2.0-flash` · `text-embedding-004` (768-d) | **free tier** |
+| `compatible` | whatever you point it at (Groq, Together, vLLM, Ollama) | varies |
+
+For a zero-cost run, get a key at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)
+(no card) and set:
+
+```bash
+LLM_PROVIDER=gemini
+OPENAI_API_KEY=<your AI Studio key>
+```
+
+Two provider differences are handled in code rather than left to blow up at
+runtime: Gemini's compatibility layer rejects `stream_options.include_usage`
+(so token counts are approximated) and has no native JSON mode (so the
+grounding verifier's output is unfenced and parsed leniently).
+
+**Voice is OpenAI Realtime only.** Gemini Live is a different WebSocket
+protocol and porting it is a real piece of work, not a config change. With
+`LLM_PROVIDER=gemini`, set `REALTIME_API_KEY` to an OpenAI key to enable voice,
+or leave it blank — `/health` reports `voice_enabled: false` and the UI explains
+why instead of offering a button that fails.
+
+**Switching providers changes the similarity scale.** The thresholds below are
+calibrated for `text-embedding-3-small`. After a switch, probe `/api/kb/search`
+with a known in-scope and out-of-scope query and move `CONFIDENCE_FLOOR` /
+`CONFIDENCE_ANSWER_THRESHOLD` to sit between them. The index rebuilds itself
+automatically when the embedding dimensionality changes.
 
 **Backend**
 
@@ -340,7 +376,8 @@ reconsider — the hand-rolled loop would start to need the framework's persiste
 
 **Hand-rolled OpenAI client over the SDK.** One retry/timeout/error-mapping path, token
 accounting at the call site, and a provider swap means editing one file. Cost: I maintain
-the streaming parser, including tool-call delta assembly.
+the streaming parser, including tool-call delta assembly. This paid off when adding Gemini
+support — it was a provider-defaults table plus two quirk flags, not a rewrite.
 
 **File-backed vector store as default, Qdrant as the real option.** Brute-force cosine over
 41 vectors is microseconds, and zero infrastructure keeps the demo one command. Both

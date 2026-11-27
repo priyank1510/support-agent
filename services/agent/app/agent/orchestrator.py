@@ -495,7 +495,7 @@ class Orchestrator:
                 duration_ms=elapsed,
                 ended_at=int(time.time() * 1000),
                 status="ok" if passed else "error",
-                model=self.settings.verifier_model,
+                model=self.settings.resolved_verifier_model,
                 usage=usage,
                 output_preview=f"score={score:.2f} :: {reason}",
             ),

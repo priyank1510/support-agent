@@ -21,6 +21,13 @@ PRICES: dict[str, Price] = {
     "gpt-4o-realtime-preview-2024-12-17": Price(5.00, 20.00),
     "text-embedding-3-small": Price(0.02, 0.0),
     "text-embedding-3-large": Price(0.13, 0.0),
+    # Gemini. Paid-tier rates; the free tier bills nothing, so the figure shown
+    # is "what this would cost at scale" rather than what is being spent now.
+    "gemini-2.0-flash": Price(0.10, 0.40),
+    "gemini-2.5-flash": Price(0.30, 2.50),
+    "gemini-1.5-flash": Price(0.075, 0.30),
+    "text-embedding-004": Price(0.0, 0.0),
+    "gemini-embedding-001": Price(0.0, 0.0),
 }
 
 _FALLBACK = Price(0.50, 1.50)

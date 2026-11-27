@@ -212,7 +212,9 @@ export interface HealthReport {
   environment: string;
   model: string;
   realtime_model: string;
+  llm_provider: string;
   llm_configured: boolean;
+  voice_enabled: boolean;
   embedding_provider: string;
   vector_backend: string;
   indexed_chunks: number;

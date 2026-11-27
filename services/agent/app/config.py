@@ -9,6 +9,25 @@ from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VectorBackend = Literal["local", "qdrant", "pgvector"]
+LLMProvider = Literal["openai", "gemini", "compatible"]
+
+#: Per-provider defaults, applied when the matching env vars are left unset.
+#: Gemini is reached through its OpenAI-compatible endpoint, so the transport
+#: code is shared; only the quirks below differ.
+PROVIDER_DEFAULTS: dict[str, dict[str, str]] = {
+    "openai": {
+        "base_url": "https://api.openai.com/v1",
+        "chat_model": "gpt-4o-mini",
+        "verifier_model": "gpt-4o-mini",
+        "embedding_model": "text-embedding-3-small",
+    },
+    "gemini": {
+        "base_url": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "chat_model": "gemini-2.0-flash",
+        "verifier_model": "gemini-2.0-flash",
+        "embedding_model": "text-embedding-004",
+    },
+}
 
 
 class Settings(BaseSettings):
@@ -26,13 +45,23 @@ class Settings(BaseSettings):
     cors_origins: str = "http://localhost:3000"
 
     # ---- model provider ------------------------------------------------
+    # `gemini` targets Google's OpenAI-compatible endpoint, which has a usable
+    # free tier. Leave the model/base-url fields empty to take the provider's
+    # defaults from PROVIDER_DEFAULTS.
+    llm_provider: LLMProvider = "openai"
     openai_api_key: str = ""
-    openai_base_url: str = "https://api.openai.com/v1"
-    chat_model: str = "gpt-4o-mini"
-    verifier_model: str = "gpt-4o-mini"
-    embedding_model: str = "text-embedding-3-small"
+    openai_base_url: str = ""
+    chat_model: str = ""
+    verifier_model: str = ""
+    embedding_model: str = ""
+
+    # Voice is OpenAI Realtime only; Gemini Live is a different (WebSocket)
+    # protocol. With llm_provider=gemini, set OPENAI_REALTIME_API_KEY to enable
+    # voice, or leave it blank and the UI reports voice as unavailable.
     realtime_model: str = "gpt-4o-realtime-preview-2024-12-17"
     realtime_voice: str = "alloy"
+    realtime_api_key: str = ""
+    realtime_base_url: str = "https://api.openai.com/v1"
 
     llm_timeout_seconds: float = 45.0
     llm_max_retries: int = 2
@@ -85,6 +114,59 @@ class Settings(BaseSettings):
     @property
     def llm_enabled(self) -> bool:
         return bool(self.openai_api_key)
+
+    # ---- provider resolution -------------------------------------------
+    def _default(self, key: str) -> str:
+        return PROVIDER_DEFAULTS.get(self.llm_provider, PROVIDER_DEFAULTS["openai"])[key]
+
+    @property
+    def resolved_base_url(self) -> str:
+        return (self.openai_base_url or self._default("base_url")).rstrip("/")
+
+    @property
+    def resolved_chat_model(self) -> str:
+        return self.chat_model or self._default("chat_model")
+
+    @property
+    def resolved_verifier_model(self) -> str:
+        return self.verifier_model or self._default("verifier_model")
+
+    @property
+    def resolved_embedding_model(self) -> str:
+        return self.embedding_model or self._default("embedding_model")
+
+    # ---- provider quirks -------------------------------------------------
+    @property
+    def supports_stream_usage(self) -> bool:
+        """`stream_options.include_usage` is an OpenAI extension.
+
+        Gemini's compatibility layer rejects unknown fields, so it is omitted
+        there and token counts are approximated instead.
+        """
+        return self.llm_provider == "openai"
+
+    @property
+    def supports_json_mode(self) -> bool:
+        """`response_format: {"type": "json_object"}` support.
+
+        Only used by the grounding verifier, which already parses leniently and
+        fails open, so disabling it costs robustness rather than correctness.
+        """
+        return self.llm_provider == "openai"
+
+    @property
+    def voice_enabled(self) -> bool:
+        """Voice needs an OpenAI Realtime key specifically.
+
+        With llm_provider=openai the main key doubles as the realtime key.
+        """
+        return bool(self.realtime_api_key or (self.llm_provider == "openai" and self.openai_api_key))
+
+    @property
+    def resolved_realtime_key(self) -> str:
+        if self.realtime_api_key:
+            return self.realtime_api_key
+        return self.openai_api_key if self.llm_provider == "openai" else ""
 
 
 @lru_cache(maxsize=1)

@@ -12,6 +12,7 @@ from app.middleware import SlidingWindowRateLimiter
 def client(tmp_path, monkeypatch):
     get_settings.cache_clear()
     settings = Settings(
+        _env_file=None,
         openai_api_key="",
         vector_index_path=str(tmp_path / "kb.json"),
         enable_grounding_verifier=False,

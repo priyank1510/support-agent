@@ -26,9 +26,11 @@ async def health(request: Request):  # type: ignore[no-untyped-def]
     return {
         "status": "ok" if store_ok else "degraded",
         "environment": runtime.settings.environment,
-        "model": runtime.settings.chat_model,
+        "model": runtime.settings.resolved_chat_model,
         "realtime_model": runtime.settings.realtime_model,
+        "llm_provider": runtime.settings.llm_provider,
         "llm_configured": runtime.settings.llm_enabled,
+        "voice_enabled": runtime.settings.voice_enabled,
         "embedding_provider": runtime.embedder.provider,
         "vector_backend": runtime.store.name,
         "indexed_chunks": indexed,

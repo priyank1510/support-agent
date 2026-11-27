@@ -51,7 +51,7 @@ class LLMClient:
     # -- lifecycle -------------------------------------------------------
     async def startup(self) -> None:
         self._client = httpx.AsyncClient(
-            base_url=self.settings.openai_base_url,
+            base_url=self.settings.resolved_base_url,
             timeout=httpx.Timeout(self.settings.llm_timeout_seconds, connect=10.0),
             headers={"Authorization": f"Bearer {self.settings.openai_api_key}"},
         )
@@ -108,7 +108,7 @@ class LLMClient:
     ) -> ChatResult:
         """Non-streaming completion with retries."""
         self._guard()
-        model = model or self.settings.chat_model
+        model = model or self.settings.resolved_chat_model
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
@@ -117,7 +117,7 @@ class LLMClient:
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = tool_choice or "auto"
-        if response_format:
+        if response_format and self.settings.supports_json_mode:
             payload["response_format"] = response_format
         if max_tokens:
             payload["max_tokens"] = max_tokens
@@ -187,14 +187,16 @@ class LLMClient:
         failure is surfaced to the caller instead.
         """
         self._guard()
-        model = model or self.settings.chat_model
+        model = model or self.settings.resolved_chat_model
         payload: dict[str, Any] = {
             "model": model,
             "messages": messages,
             "stream": True,
-            "stream_options": {"include_usage": True},
             "temperature": self.settings.agent_temperature if temperature is None else temperature,
         }
+        if self.settings.supports_stream_usage:
+            # OpenAI extension; Gemini's compatibility layer rejects it.
+            payload["stream_options"] = {"include_usage": True}
         if tools:
             payload["tools"] = tools
             payload["tool_choice"] = tool_choice or "auto"
@@ -310,7 +312,7 @@ class LLMClient:
     # -- embeddings ------------------------------------------------------
     async def embed(self, texts: list[str], model: str | None = None) -> tuple[list[list[float]], Usage]:
         self._guard()
-        model = model or self.settings.embedding_model
+        model = model or self.settings.resolved_embedding_model
         for attempt in range(self.settings.llm_max_retries + 1):
             try:
                 resp = await self.client.post(
@@ -341,13 +343,29 @@ class LLMClient:
 
     # -- realtime --------------------------------------------------------
     async def create_realtime_session(self, body: dict[str, Any]) -> dict[str, Any]:
-        """Mint an ephemeral client secret for the browser's WebRTC connection."""
-        self._guard()
+        """Mint an ephemeral client secret for the browser's WebRTC connection.
+
+        Voice always goes to OpenAI Realtime, even when chat is served by another
+        provider, so this call uses its own key and base URL rather than the
+        shared client.
+        """
+        key = self.settings.resolved_realtime_key
+        if not key:
+            raise LLMUnavailable(
+                "no realtime credentials configured",
+                user_message=(
+                    "Voice mode needs an OpenAI Realtime API key. Set "
+                    "OPENAI_REALTIME_API_KEY on the server to enable it."
+                ),
+            )
         try:
             resp = await self.client.post(
-                "/realtime/sessions",
+                f"{self.settings.realtime_base_url.rstrip('/')}/realtime/sessions",
                 json=body,
-                headers={"OpenAI-Beta": "realtime=v1"},
+                headers={
+                    "OpenAI-Beta": "realtime=v1",
+                    "Authorization": f"Bearer {key}",
+                },
             )
         except httpx.TimeoutException as exc:
             raise LLMTimeout(str(exc)) from exc

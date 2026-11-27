@@ -15,7 +15,9 @@ from app.runtime import build_runtime  # noqa: E402
 
 @pytest.fixture
 def settings(tmp_path: Path) -> Settings:
+    # Never inherit a developer's real .env into the suite.
     return Settings(
+        _env_file=None,
         openai_api_key="",
         vector_index_path=str(tmp_path / "kb.json"),
         enable_grounding_verifier=False,

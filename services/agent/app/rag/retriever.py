@@ -46,6 +46,21 @@ Return ONLY JSON: {"score": <0.0-1.0>, "reason": "<one sentence>", "unsupported"
 """
 
 
+def _strip_code_fence(text: str) -> str:
+    """Unwrap ```json … ``` fencing.
+
+    Providers without a native JSON mode (Gemini's compatibility layer) return
+    fenced markdown even when the prompt asks for raw JSON.
+    """
+    stripped = text.strip()
+    if not stripped.startswith("```"):
+        return stripped
+    body = stripped.split("\n", 1)[-1]
+    if body.rstrip().endswith("```"):
+        body = body.rstrip()[:-3]
+    return body.strip()
+
+
 @dataclass
 class RetrievalOutcome:
     query: str
@@ -114,12 +129,19 @@ class Retriever:
         """Effective (floor, answer) thresholds for the active embedding provider.
 
         The configured values are calibrated against `text-embedding-3-small`.
-        The offline hashed fallback lives on a different similarity scale, so the
-        gate is rescaled rather than silently rejecting every query in dev.
+        The offline hashed fallback is lexical and lives on a completely
+        different similarity scale, so the gate is rescaled there rather than
+        silently rejecting every query in dev.
+
+        Real embedding providers (OpenAI, Gemini) are *not* rescaled — they are
+        dense semantic embeddings on a comparable scale — but the exact numbers
+        do shift between models. After switching providers, probe
+        `/api/kb/search` with a known in-scope and out-of-scope query and adjust
+        CONFIDENCE_FLOOR / CONFIDENCE_ANSWER_THRESHOLD to sit between them.
         """
         floor = self.settings.confidence_floor
         answer = self.settings.confidence_answer_threshold
-        if self.embedder.provider != "openai":
+        if self.embedder.provider == "hashed-fallback":
             return round(floor * 0.43, 4), round(answer * 0.45, 4)
         return floor, answer
 
@@ -174,7 +196,7 @@ class Retriever:
 
         try:
             result = await self.llm.complete(
-                model=self.settings.verifier_model,
+                model=self.settings.resolved_verifier_model,
                 temperature=0.0,
                 max_tokens=300,
                 response_format={"type": "json_object"},
@@ -195,7 +217,7 @@ class Retriever:
             return 1.0, f"verifier unavailable ({type(exc).__name__})", Usage()
 
         try:
-            parsed = json.loads(result.content or "{}")
+            parsed = json.loads(_strip_code_fence(result.content or "{}"))
             score = float(parsed.get("score", 1.0))
             reason = str(parsed.get("reason", ""))[:300]
             unsupported = parsed.get("unsupported") or []
