@@ -61,3 +61,23 @@ def test_code_fence_is_stripped_from_verifier_output() -> None:
     assert _strip_code_fence('```json\n{"score": 0.9}\n```') == '{"score": 0.9}'
     assert _strip_code_fence('{"score": 0.9}') == '{"score": 0.9}'
     assert _strip_code_fence('```\n{"a": 1}\n```') == '{"a": 1}'
+
+
+def test_bom_prefixed_env_values_are_tolerated() -> None:
+    """Dashboards and shell pipes can store a UTF-8 BOM in front of a value.
+
+    Regression: a BOM made LLM_PROVIDER="\ufeffgemini" fail Literal validation
+    at import time, crashing the deployed function with an error that read like
+    a typo.
+    """
+    s = Settings(
+        _env_file=None,
+        llm_provider="\ufeffgemini",
+        environment="\ufeffproduction",
+        vector_backend="\ufefflocal",
+        openai_api_key="  k  ",
+    )
+    assert s.llm_provider == "gemini"
+    assert s.environment == "production"
+    assert s.vector_backend == "local"
+    assert s.openai_api_key == "k"

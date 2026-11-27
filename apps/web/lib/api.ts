@@ -5,7 +5,21 @@ import type { AgentEvent, DemoCustomer, HealthReport } from "./types";
  * browser stays same-origin. In production set NEXT_PUBLIC_AGENT_API_URL to the
  * deployed backend origin.
  */
-export const API_BASE = (process.env.NEXT_PUBLIC_AGENT_API_URL ?? "").replace(/\/$/, "");
+/**
+ * Normalise the configured origin.
+ *
+ * Values typed into (or piped at) a deployment dashboard routinely arrive with
+ * surrounding whitespace, a trailing slash, or a UTF-8 BOM — the last of which
+ * produces a request to `/%EF%BB%BFhttps:/...` that 404s with no obvious cause.
+ */
+function normaliseBase(raw: string | undefined): string {
+  return (raw ?? "")
+    .replace(/^﻿/, "")
+    .trim()
+    .replace(/\/+$/, "");
+}
+
+export const API_BASE = normaliseBase(process.env.NEXT_PUBLIC_AGENT_API_URL);
 
 export function apiUrl(path: string): string {
   return `${API_BASE}${path}`;

@@ -1,8 +1,17 @@
 # Northwind Cloud — Customer Support AI Agent
 
+**Live demo → https://northwind-support-agent.vercel.app**
+([API health](https://support-agent-api-vert.vercel.app/health))
+
 A fullstack support agent that handles customer inquiries over **streaming chat** and
 **live voice**, chains multi-step tool calls against mock account systems, refuses to
 answer what it cannot ground in policy, and shows you exactly what it did while it did it.
+
+> The deployment runs on Google's **free** Gemini tier, so chat, retrieval, the tool
+> chain and the guardrails are all live. **Voice is disabled there** — it needs an
+> OpenAI Realtime key, which Gemini has no compatible endpoint for. `/health` reports
+> `voice_enabled: false` and the UI says so rather than offering a button that fails.
+> Set `REALTIME_API_KEY` to turn it on.
 
 ```
 apps/web          Next.js 15 · React 19 · TypeScript · Tailwind
@@ -352,17 +361,29 @@ as an estimate, because it is one.
 
 ## 8. Deployment
 
-**Backend → Render** (`render.yaml` blueprint, Docker, `/health` health check).
-Set `OPENAI_API_KEY` in the dashboard and `CORS_ORIGINS` to the Vercel origin.
+Both halves are deployed to Vercel as separate projects.
 
-**Frontend → Vercel** (`apps/web`, `vercel.json`). Set `NEXT_PUBLIC_AGENT_API_URL` to the
-Render service URL. `Permissions-Policy: microphone=(self)` is set so voice mode works.
+**Frontend** (`apps/web`) — set `NEXT_PUBLIC_AGENT_API_URL` to the API origin.
+`Permissions-Policy: microphone=(self)` is set so voice works when enabled.
 
-Voice requires HTTPS (both Render and Vercel provide it) — `getUserMedia` and WebRTC are
-blocked on plain HTTP outside `localhost`.
+**Backend** (`services/agent`) — `api/index.py` re-exports the ASGI app; Vercel's FastAPI
+detection routes everything to it. Serverless filesystems are read-only, so the vector
+index is **pre-built** and shipped in the bundle:
 
-> **Status:** deployment manifests are written and the images build, but I have not stood
-> up a hosted instance from this machine. The live URL goes here once deployed.
+```bash
+cd services/agent && python scripts/build_index.py   # writes data/kb-index.json
+```
+
+Rerun that whenever the corpus or the embedding model changes — the service detects a
+dimension mismatch at boot and would otherwise try to reindex onto a read-only disk.
+
+**Render is still the better target** (`render.yaml`, Docker, `/health` check): a
+long-lived container keeps the index warm, has no 60s function ceiling, and streams SSE
+without a platform in the middle. Vercel was chosen here because it deploys from the CLI
+without a dashboard login. The app code is identical either way.
+
+Voice requires HTTPS — `getUserMedia` and WebRTC are blocked on plain HTTP outside
+`localhost`.
 
 ---
 

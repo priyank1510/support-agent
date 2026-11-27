@@ -5,7 +5,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import field_validator
+from pydantic import field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 VectorBackend = Literal["local", "qdrant", "pgvector"]
@@ -128,6 +128,25 @@ class Settings(BaseSettings):
     session_ttl_seconds: int = 60 * 60 * 4
     max_sessions: int = 500
     simulate_tool_failure_rate: float = 0.0
+
+    @model_validator(mode="before")
+    @classmethod
+    def _clean_env_values(cls, data: object) -> object:
+        """Strip whitespace and a leading BOM from every string setting.
+
+        Deployment dashboards and shell pipelines happily store a value with a
+        UTF-8 BOM in front of it (PowerShell's `|` does exactly this), which
+        turns `production` into `﻿production` and fails Literal validation
+        with an error that looks identical to a typo.
+        """
+        if not isinstance(data, dict):
+            return data
+        return {
+            key: value.strip().lstrip("﻿").strip()
+            if isinstance(value, str)
+            else value
+            for key, value in data.items()
+        }
 
     @field_validator("cors_origins")
     @classmethod
