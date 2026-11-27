@@ -1,0 +1,98 @@
+{
+  "customers": [
+    {
+      "customer_id": "CUST-10431",
+      "name": "Dana Whitfield",
+      "email": "dana@brightloom.io",
+      "company": "Brightloom",
+      "tier": "pro",
+      "contract_status": "active",
+      "plan": "Pro Annual",
+      "seats": 24,
+      "mrr_usd": 1896,
+      "region": "us-east",
+      "renewal_date": "2026-09-14",
+      "data_region": "us-east",
+      "notification_email": "ops@brightloom.io",
+      "billing_email": "ap@brightloom.io",
+      "timezone": "America/New_York",
+      "refunds_last_12mo": 1,
+      "open_fraud_flag": false,
+      "recent_charges": [
+        { "charge_id": "CH-88312", "amount_usd": 158.0, "date": "2026-11-04", "description": "Pro seat overage", "duplicate_of": null },
+        { "charge_id": "CH-88290", "amount_usd": 158.0, "date": "2026-11-04", "description": "Pro seat overage", "duplicate_of": "CH-88312" },
+        { "charge_id": "CH-86002", "amount_usd": 22752.0, "date": "2026-09-14", "description": "Pro annual renewal", "duplicate_of": null }
+      ],
+      "open_tickets": []
+    },
+    {
+      "customer_id": "CUST-20877",
+      "name": "Marcus Oyelaran",
+      "email": "marcus@fernwork.co",
+      "company": "Fernwork",
+      "tier": "starter",
+      "contract_status": "past_due",
+      "plan": "Starter Monthly",
+      "seats": 6,
+      "mrr_usd": 174,
+      "region": "eu-west",
+      "renewal_date": "2026-12-02",
+      "data_region": "eu-west",
+      "notification_email": "marcus@fernwork.co",
+      "billing_email": "marcus@fernwork.co",
+      "timezone": "Europe/Dublin",
+      "refunds_last_12mo": 2,
+      "open_fraud_flag": false,
+      "recent_charges": [
+        { "charge_id": "CH-91004", "amount_usd": 174.0, "date": "2026-11-02", "description": "Starter monthly", "duplicate_of": null }
+      ],
+      "open_tickets": ["TCK-4417"]
+    },
+    {
+      "customer_id": "CUST-30055",
+      "name": "Priya Raghunathan",
+      "email": "priya@axiomhealth.com",
+      "company": "Axiom Health",
+      "tier": "enterprise",
+      "contract_status": "renewal_pending",
+      "plan": "Enterprise 36mo",
+      "seats": 410,
+      "mrr_usd": 48200,
+      "region": "us-east",
+      "renewal_date": "2027-01-10",
+      "data_region": "us-east",
+      "notification_email": "platform@axiomhealth.com",
+      "billing_email": "finance@axiomhealth.com",
+      "timezone": "America/Chicago",
+      "refunds_last_12mo": 0,
+      "open_fraud_flag": false,
+      "csm": "Leah Brandt",
+      "support_engineer": "Tom Iversen",
+      "recent_charges": [
+        { "charge_id": "CH-77120", "amount_usd": 578400.0, "date": "2026-01-10", "description": "Enterprise annual installment", "duplicate_of": null }
+      ],
+      "open_tickets": []
+    },
+    {
+      "customer_id": "CUST-40912",
+      "name": "Sam Ortiz",
+      "email": "sam@tinyfox.dev",
+      "company": "Tinyfox",
+      "tier": "free",
+      "contract_status": "trial",
+      "plan": "Free",
+      "seats": 1,
+      "mrr_usd": 0,
+      "region": "ap-southeast",
+      "renewal_date": null,
+      "data_region": "ap-southeast",
+      "notification_email": "sam@tinyfox.dev",
+      "billing_email": "sam@tinyfox.dev",
+      "timezone": "Australia/Sydney",
+      "refunds_last_12mo": 0,
+      "open_fraud_flag": false,
+      "recent_charges": [],
+      "open_tickets": []
+    }
+  ]
+}

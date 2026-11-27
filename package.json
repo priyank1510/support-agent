@@ -1,0 +1,14 @@
+{
+  "name": "northwind-support-agent",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Fullstack customer-support AI agent: streaming chat, live voice, tier-gated RAG, multi-step tool orchestration.",
+  "scripts": {
+    "dev:web": "npm --prefix apps/web run dev",
+    "dev:agent": "cd services/agent && python -m uvicorn app.main:app --reload --port 8000",
+    "build:web": "npm --prefix apps/web run build",
+    "typecheck": "npm --prefix apps/web run typecheck",
+    "test:agent": "cd services/agent && python -m pytest -q",
+    "install:all": "npm --prefix apps/web install && pip install -r services/agent/requirements-dev.txt"
+  }
+}

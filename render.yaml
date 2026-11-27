@@ -1,0 +1,50 @@
+# Render blueprint for the agent service.
+#   1. Push this repo to GitHub.
+#   2. Render -> New -> Blueprint -> pick the repo.
+#   3. Set OPENAI_API_KEY (marked sync:false below) in the dashboard.
+#   4. Deploy the frontend separately on Vercel with NEXT_PUBLIC_AGENT_API_URL
+#      pointing at this service's URL, and set CORS_ORIGINS here to that origin.
+
+services:
+  - type: web
+    name: northwind-support-agent
+    runtime: docker
+    plan: starter
+    region: oregon
+    rootDir: services/agent
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ENVIRONMENT
+        value: production
+      - key: LOG_LEVEL
+        value: INFO
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: CHAT_MODEL
+        value: gpt-4o-mini
+      - key: VERIFIER_MODEL
+        value: gpt-4o-mini
+      - key: EMBEDDING_MODEL
+        value: text-embedding-3-small
+      - key: REALTIME_MODEL
+        value: gpt-4o-realtime-preview-2024-12-17
+      - key: VECTOR_BACKEND
+        value: local
+      - key: VECTOR_INDEX_PATH
+        value: /srv/.index/kb.json
+      - key: CONFIDENCE_FLOOR
+        value: "0.28"
+      - key: CONFIDENCE_ANSWER_THRESHOLD
+        value: "0.38"
+      - key: ENABLE_GROUNDING_VERIFIER
+        value: "true"
+      - key: GROUNDING_MIN_SCORE
+        value: "0.6"
+      - key: RATE_LIMIT_PER_MINUTE
+        value: "30"
+      - key: RATE_LIMIT_BURST
+        value: "10"

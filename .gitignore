@@ -1,0 +1,29 @@
+# secrets
+.env
+.env.local
+*.env
+!.env.example
+
+# python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.index/
+
+# node
+node_modules/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+.vercel/
+
+# editors / os
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

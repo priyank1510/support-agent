@@ -1,0 +1,45 @@
+# One-command local stack: FastAPI agent + Next.js UI.
+#   cp .env.example .env && docker compose up --build
+services:
+  agent:
+    build:
+      context: ./services/agent
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      ENVIRONMENT: local
+      CORS_ORIGINS: "http://localhost:3000"
+      VECTOR_BACKEND: ${VECTOR_BACKEND:-local}
+      VECTOR_INDEX_PATH: /srv/.index/kb.json
+      QDRANT_URL: ${QDRANT_URL:-}
+      QDRANT_API_KEY: ${QDRANT_API_KEY:-}
+    ports:
+      - "8000:8000"
+    volumes:
+      - agent-index:/srv/.index
+
+  web:
+    build:
+      context: ./apps/web
+      args:
+        NEXT_PUBLIC_AGENT_API_URL: ""
+    environment:
+      AGENT_API_PROXY_TARGET: http://agent:8000
+    ports:
+      - "3000:3000"
+    depends_on:
+      - agent
+
+  # Optional managed-style vector store. Enable with:
+  #   docker compose --profile qdrant up --build
+  # and set VECTOR_BACKEND=qdrant, QDRANT_URL=http://qdrant:6333
+  qdrant:
+    image: qdrant/qdrant:v1.12.4
+    profiles: ["qdrant"]
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant-data:/qdrant/storage
+
+volumes:
+  agent-index:
+  qdrant-data:
