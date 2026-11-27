@@ -16,7 +16,16 @@ services:
     healthCheckPath: /health
     autoDeploy: true
     envVars:
+      # Gemini has a free tier; get a key at https://aistudio.google.com/apikey
+      # Set LLM_PROVIDER=openai and paste an OpenAI key instead if you prefer.
+      - key: LLM_PROVIDER
+        value: gemini
       - key: OPENAI_API_KEY
+        sync: false
+      # Optional: enables voice. Must be an OpenAI key — Gemini Live is a
+      # different protocol. Left unset, /health reports voice_enabled=false
+      # and the UI explains why rather than offering a button that fails.
+      - key: REALTIME_API_KEY
         sync: false
       - key: ENVIRONMENT
         value: production
@@ -24,22 +33,26 @@ services:
         value: INFO
       - key: CORS_ORIGINS
         value: "*"
+      # Blank = use the provider's defaults (see PROVIDER_DEFAULTS).
       - key: CHAT_MODEL
-        value: gpt-4o-mini
+        value: ""
       - key: VERIFIER_MODEL
-        value: gpt-4o-mini
+        value: ""
       - key: EMBEDDING_MODEL
-        value: text-embedding-3-small
+        value: ""
       - key: REALTIME_MODEL
         value: gpt-4o-realtime-preview-2024-12-17
       - key: VECTOR_BACKEND
         value: local
       - key: VECTOR_INDEX_PATH
         value: /srv/.index/kb.json
+      # Blank = per-provider calibrated thresholds. Hard-coding the OpenAI
+      # numbers here would leave the similarity gate inert on Gemini, which
+      # scores unrelated text around 0.50 rather than 0.10.
       - key: CONFIDENCE_FLOOR
-        value: "0.28"
+        value: ""
       - key: CONFIDENCE_ANSWER_THRESHOLD
-        value: "0.38"
+        value: ""
       - key: ENABLE_GROUNDING_VERIFIER
         value: "true"
       - key: GROUNDING_MIN_SCORE
