@@ -119,6 +119,19 @@ class QdrantVectorStore(VectorStore):
         )
         return int(body.get("result", {}).get("count", 0))
 
+    async def current_dim(self) -> int | None:
+        try:
+            body = await self._request("GET", f"/collections/{self.collection}")
+        except RetrievalFailed:
+            return None
+        vectors = (
+            body.get("result", {}).get("config", {}).get("params", {}).get("vectors")
+        )
+        if isinstance(vectors, dict):
+            size = vectors.get("size")
+            return int(size) if isinstance(size, int) else None
+        return None
+
     async def clear(self) -> None:
         await self._request(
             "POST",

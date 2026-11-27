@@ -127,6 +127,11 @@ class LocalVectorStore(VectorStore):
     async def count(self) -> int:
         return len(self._ids)
 
+    async def current_dim(self) -> int | None:
+        if self._matrix is None or self._matrix.size == 0:
+            return None
+        return int(self._matrix.shape[1])
+
 
 def _tier_ok(scope: Any, tier: str) -> bool:
     if not scope:

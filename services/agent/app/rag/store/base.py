@@ -43,3 +43,11 @@ class VectorStore(Protocol):
     async def count(self) -> int: ...
 
     async def clear(self) -> None: ...
+
+    async def current_dim(self) -> int | None:
+        """Dimensionality of the vectors already stored, if any.
+
+        Used to detect an index built with a different embedding model, which
+        would otherwise fail at query time on a shape mismatch.
+        """
+        ...
